@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E6E4DE">
+<title>Рассказ вместо ленты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Literata:opsz,wght@7..72,400;7..72,500&family=Alegreya+Sans:wght@400;500&family=Golos+Text:wght@400;500&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #E6E4DE;
+    --ink: #2F2E2B;
+    --muted: #5F5D58;
+    --rule: #B9B6AE;
+    --flash: #2F2E2B;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --serif: "Literata", Georgia, serif;
+    --label: var(--mono);
+  }
+  :root[data-theme="dark"] {
+    --bg: #2A2A28;
+    --ink: #CFCCC4;
+    --muted: #9A978F;
+    --rule: #4A4945;
+    --flash: #CFCCC4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--serif);
+    min-height: 100dvh;
+  }
+
+  .page {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 96px);
+  }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    font: 500 11px/1 var(--label);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  header.story-head { padding: 40px 0 28px; border-bottom: 1px solid var(--rule); }
+  h1 {
+    font-weight: 500;
+    font-size: clamp(30px, 8vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -.01em;
+  }
+  .byline {
+    margin-top: 14px;
+    font: 400 12px/1.4 var(--label);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .text { padding-top: 28px; }
+  .text p {
+    font-size: 18px;
+    line-height: 1.62;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+  .text p + p { margin-top: .9em; }
+
+  .end {
+    margin-top: 48px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font: 400 11px/1.6 var(--label);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .end a { color: inherit; }
+
+  nav.bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--rule);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .progress {
+    position: absolute; top: -1px; left: 0;
+    height: 2px; width: 0;
+    background: var(--ink);
+  }
+  .bar-inner {
+    max-width: 36rem;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+  }
+  .bar button {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    font: 500 12px/1 var(--label);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 0 20px;
+    min-height: 56px;
+    cursor: pointer;
+  }
+  .bar button + button { border-left: 1px solid var(--rule); }
+  .bar button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+
+  /* Вспышка, как при перерисовке экрана E Ink */
+  .flash {
+    position: fixed; inset: 0;
+    background: var(--flash);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .flash.on { animation: refresh 180ms steps(2, jump-none); }
+  @keyframes refresh { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .flash.on { animation: none; } }
+
+  /* ───────── Вариант B · «Пульт»: всё моно, зеленовато-серая бумага ───────── */
+  :root[data-variant="b"] {
+    --bg: #DDE1D8; --ink: #2C302A; --muted: #5A5F56; --rule: #A9AEA3; --flash: #2C302A;
+    --serif: var(--mono);
+  }
+  :root[data-variant="b"][data-theme="dark"] {
+    --bg: #262925; --ink: #CDD2C8; --muted: #969B90; --rule: #454A43; --flash: #CDD2C8;
+  }
+  [data-variant="b"] .meta { border: 1px solid var(--rule); padding: 10px 12px; border-radius: 4px; }
+  [data-variant="b"] header.story-head { padding: 32px 0 20px; }
+  [data-variant="b"] h1 { font-weight: 400; font-size: 26px; line-height: 1.2; text-transform: uppercase; letter-spacing: .02em; }
+  [data-variant="b"] .text p { font-size: 15.5px; line-height: 1.72; hyphens: manual; -webkit-hyphens: manual; }
+  [data-variant="b"] .text p + p { margin-top: 1.1em; }
+  [data-variant="b"] .bar-inner { padding: 10px 20px; gap: 8px; }
+  [data-variant="b"] .bar button { border: 1px solid var(--rule); border-radius: 4px; min-height: 44px; padding: 0 14px; }
+  [data-variant="b"] .bar button + button { border-left: 1px solid var(--rule); }
+
+  /* ───────── Вариант C · «Ридер»: книжная страница, кнопки-таблетки ───────── */
+  :root[data-variant="c"] {
+    --bg: #ECEAE4; --ink: #333230; --muted: #66645E; --rule: #C9C6BE; --flash: #333230;
+  }
+  :root[data-variant="c"][data-theme="dark"] {
+    --bg: #1F1F1E; --ink: #C9C6BF; --muted: #8F8C85; --rule: #3A3936; --flash: #C9C6BF;
+  }
+  [data-variant="c"] .meta { border: 0; justify-content: center; gap: 18px; }
+  [data-variant="c"] header.story-head { text-align: center; border-bottom: 0; padding: 40px 0 0; }
+  [data-variant="c"] h1 { font-weight: 400; font-size: 32px; }
+  [data-variant="c"] .byline { font: italic 400 16px/1.4 var(--serif); text-transform: none; letter-spacing: 0; }
+  [data-variant="c"] .text { padding-top: 0; }
+  [data-variant="c"] .text::before { content: "＊"; display: block; text-align: center; color: var(--muted); padding: 22px 0 26px; }
+  [data-variant="c"] .text p { font-size: 18.5px; line-height: 1.58; text-align: justify; text-indent: 1.4em; }
+  [data-variant="c"] .text p + p { margin-top: 0; }
+  [data-variant="c"] .end { text-align: center; border-top: 0; }
+  [data-variant="c"] nav.bar { border-top: 0; }
+  [data-variant="c"] .progress { display: none; }
+  [data-variant="c"] .bar-inner { display: flex; justify-content: center; gap: 8px; padding: 10px 20px 14px; }
+  [data-variant="c"] .bar button { border: 1px solid var(--ink); border-radius: 999px; min-height: 44px; padding: 0 20px; text-align: center; text-transform: none; letter-spacing: .02em; font-size: 13px; }
+  [data-variant="c"] .bar button + button { border-left: 1px solid var(--ink); background: var(--ink); color: var(--bg); }
+
+  /* ───────── Раунд 2: вёрстка A + зеленовато-серая бумага B + гротески ───────── */
+  :root[data-variant="d"], :root[data-variant="e"], :root[data-variant="f"] {
+    --bg: #DDE1D8; --ink: #2C302A; --muted: #5A5F56; --rule: #A9AEA3; --flash: #2C302A;
+  }
+  :root[data-variant="d"][data-theme="dark"], :root[data-variant="e"][data-theme="dark"], :root[data-variant="f"][data-theme="dark"] {
+    --bg: #262925; --ink: #CDD2C8; --muted: #969B90; --rule: #454A43; --flash: #CDD2C8;
+  }
+  /* D · Alegreya Sans — «книжный» гротеск с каллиграфическим следом */
+  :root[data-variant="d"] { --serif: "Alegreya Sans", system-ui, sans-serif; }
+  [data-variant="d"] .text p { font-size: 19px; line-height: 1.55; }
+  [data-variant="d"] h1 { font-size: clamp(32px, 9vw, 42px); }
+  /* E · Golos Text — спокойный современный гротеск, сделан под кириллицу */
+  :root[data-variant="e"] { --serif: "Golos Text", system-ui, sans-serif; }
+  [data-variant="e"] .text p { font-size: 17px; line-height: 1.62; }
+  /* F · Onest — мягкий гротеск везде, без моноширинного вообще */
+  :root[data-variant="f"] { --serif: "Onest", system-ui, sans-serif; --label: "Onest", system-ui, sans-serif; }
+  [data-variant="f"] .text p { font-size: 17px; line-height: 1.62; }
+  [data-variant="f"] .meta, [data-variant="f"] .byline, [data-variant="f"] .end, [data-variant="f"] .bar button { letter-spacing: .04em; }
+  /* общая для раунда 2 деталь из B: рамка у верхней строки */
+  [data-variant="d"] .meta, [data-variant="e"] .meta, [data-variant="f"] .meta { border: 1px solid var(--rule); padding: 10px 12px; border-radius: 4px; }
+
+  /* Вступление: объясняет подмену, чтобы она не выглядела как ошибка.
+     Не отдельный экран, а шапка — первые строки рассказа видны сразу. */
+  .intro {
+    font-family: var(--serif);
+    font-size: 26px;
+    line-height: 1.2;
+    padding: 12px 0 22px;
+  }
+  .intro[hidden] { display: none; }
+  .intro + .meta + header.story-head { padding-top: 28px; padding-bottom: 22px; }
+  .intro + .meta + header.story-head + .text { padding-top: 22px; }
+</style>
+</head>
+<body>
+  <main class="page">
+    <p class="intro" id="intro">У нас для тебя другая лента.</p>
+    <div class="meta"><span id="count"></span><span id="time"></span></div>
+    <header class="story-head">
+      <h1 id="title"></h1>
+      <p class="byline" id="byline"></p>
+    </header>
+    <article class="text" id="text"></article>
+    <footer class="end" id="end"></footer>
+  </main>
+
+  <nav class="bar" aria-label="Управление">
+    <div class="progress" id="progress"></div>
+    <div class="bar-inner">
+      <button id="theme" type="button">Тема</button>
+      <button id="next" type="button">Другой рассказ →</button>
+    </div>
+  </nav>
+
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+<script src="stories.js"></script>
+<script>
+  const stories = window.STORIES || [];
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // новый рассказ всегда с начала
+  // ?v=a|b|c — вариант дизайна, ?s=0..n — конкретный рассказ, ?t=light|dark — тема (для сравнения)
+  const params = new URLSearchParams(location.search);
+  document.documentElement.dataset.variant = params.get('v') || 'd'; // выбран 4.12: D · Alegreya Sans
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+
+  // Тема
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  }
+  applyTheme(params.get('t') || store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('theme').onclick = () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(t); store.set('theme', t);
+  };
+
+  // Случайный рассказ, не повторяя предыдущий
+  function pick() {
+    const last = Number(store.get('last'));
+    const pool = stories.map((_, i) => i).filter(i => stories.length < 2 || i !== last);
+    const i = pool[Math.floor(Math.random() * pool.length)];
+    store.set('last', i);
+    return i;
+  }
+
+  function minutes(s) {
+    const chars = s.paragraphs.reduce((n, p) => n + p.length, 0);
+    return Math.max(1, Math.round(chars / 1100));
+  }
+
+  function render(i) {
+    const s = stories[i];
+    $('count').textContent = `№ ${String(i + 1).padStart(2, '0')} / ${String(stories.length).padStart(2, '0')}`;
+    $('time').textContent = `≈ ${minutes(s)} мин`;
+    $('title').textContent = s.title;
+    $('byline').textContent = `${s.author} · ${s.year}`;
+    const text = $('text');
+    text.replaceChildren(...s.paragraphs.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    $('end').innerHTML = '';
+    $('end').append('Конец. Текст — ');
+    const a = document.createElement('a'); a.href = s.source; a.textContent = 'Викитека'; a.target = '_blank'; a.rel = 'noopener';
+    $('end').append(a, ', общественное достояние');
+    document.title = `${s.title} — Рассказ вместо ленты`;
+    window.scrollTo(0, 0);
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    $('progress').style.width = (max > 0 ? Math.min(1, scrollY / max) * 100 : 100) + '%';
+  }
+  addEventListener('scroll', updateProgress, { passive: true });
+  addEventListener('resize', updateProgress);
+
+  $('next').onclick = () => {
+    const f = $('flash');
+    f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    $('intro').hidden = true; // вступление только при входе из «ленты», дальше просто рассказы
+    setTimeout(() => render(pick()), 90);
+  };
+
+  const forced = Number(params.get('s'));
+  if (params.has('s') && stories[forced]) { store.set('last', forced); render(forced); } else render(pick());
+</script>
+</body>
+</html>
