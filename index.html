@@ -247,7 +247,7 @@
 
   <div class="flash" id="flash" aria-hidden="true"></div>
 
-<script src="stories.js"></script>
+<script src="stories.js?v=2"></script><!-- меняй v при обновлении рассказов, чтобы не грузилась старая версия из кэша -->
 <script>
   const stories = window.STORIES || [];
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // новый рассказ всегда с начала
@@ -289,12 +289,20 @@
   }
   makeEscape($('escape-top'));
 
-  // Случайный рассказ, не повторяя предыдущий
+  // Случайный рассказ без повторов: пока не показаны все, уже показанные не выпадают.
+  // Помним по названию, чтобы при добавлении рассказов память не сбивалась.
+  function seenList() { try { return JSON.parse(store.get('seen') || '[]'); } catch { return []; } }
+  function markSeen(i) {
+    const seen = seenList(); const t = stories[i].title;
+    if (!seen.includes(t)) seen.push(t);
+    store.set('seen', JSON.stringify(seen)); store.set('last', i);
+  }
   function pick() {
-    const last = Number(store.get('last'));
-    const pool = stories.map((_, i) => i).filter(i => stories.length < 2 || i !== last);
+    const seen = seenList(), last = Number(store.get('last'));
+    let pool = stories.map((_, i) => i).filter(i => !seen.includes(stories[i].title));
+    if (!pool.length) { store.set('seen', '[]'); pool = stories.map((_, i) => i).filter(i => stories.length < 2 || i !== last); }
     const i = pool[Math.floor(Math.random() * pool.length)];
-    store.set('last', i);
+    markSeen(i);
     return i;
   }
 
@@ -308,7 +316,7 @@
     $('count').textContent = `№ ${String(i + 1).padStart(2, '0')} / ${String(stories.length).padStart(2, '0')}`;
     $('time').textContent = `≈ ${minutes(s)} мин`;
     $('title').textContent = s.title;
-    $('byline').textContent = `${s.author} · ${s.year}`;
+    $('byline').textContent = s.year ? `${s.author} · ${s.year}` : s.author;
     const text = $('text');
     text.replaceChildren(...s.paragraphs.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
     $('end').innerHTML = '';
@@ -337,7 +345,7 @@
   };
 
   const forced = Number(params.get('s'));
-  if (params.has('s') && stories[forced]) { store.set('last', forced); render(forced); } else render(pick());
+  if (params.has('s') && stories[forced]) { markSeen(forced); render(forced); } else render(pick());
 </script>
 </body>
 </html>
