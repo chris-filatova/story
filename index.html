@@ -182,7 +182,10 @@
   }
   /* D · Alegreya Sans — «книжный» гротеск с каллиграфическим следом */
   :root[data-variant="d"] { --serif: "Alegreya Sans", system-ui, sans-serif; }
-  [data-variant="d"] .text p { font-size: 19px; line-height: 1.55; }
+  /* 5.12: 19px на iPhone читался мелко — подняли до размера обычной читалки (~30 знаков в строке) */
+  [data-variant="d"] .text p { font-size: 23px; line-height: 1.5; }
+  [data-variant="d"] .meta, [data-variant="d"] .byline, [data-variant="d"] .end, [data-variant="d"] .escape { font-size: 13px; }
+  [data-variant="d"] .bar button { font-size: 14px; }
   [data-variant="d"] h1 { font-size: clamp(32px, 9vw, 42px); }
   /* E · Golos Text — спокойный современный гротеск, сделан под кириллицу */
   :root[data-variant="e"] { --serif: "Golos Text", system-ui, sans-serif; }
