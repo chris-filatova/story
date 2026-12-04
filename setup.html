@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#DDE1D8">
+<title>Как настроить · Рассказ вместо ленты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #DDE1D8; --ink: #2C302A; --muted: #5A5F56; --rule: #A9AEA3; --card: #E6E9E2;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --sans: "Alegreya Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #262925; --ink: #CDD2C8; --muted: #969B90; --rule: #454A43; --card: #2E322D; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 18px/1.55 var(--sans); }
+  .page { max-width: 38rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 20px 64px; }
+  .label { font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(32px, 9vw, 42px); font-weight: 500; line-height: 1.1; margin: 10px 0 14px; }
+  .lead { color: var(--ink); }
+  h2 { font-size: 24px; font-weight: 500; margin: 40px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  .why { color: var(--muted); margin-bottom: 14px; }
+  ol.steps { list-style: none; counter-reset: s; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--rule); }
+  ol.steps > li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 13px; font: 500 12px/1 var(--mono); color: var(--muted); }
+  b { font-weight: 700; }
+  .ui { font-weight: 700; }
+  .sub { margin-top: 6px; padding-left: 14px; border-left: 2px solid var(--rule); color: var(--muted); font-size: 16px; }
+  code, .copy {
+    font: 400 14px/1.5 var(--mono); background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 6px; word-break: break-all;
+  }
+  .copy { display: block; margin-top: 8px; padding: 10px 12px; cursor: pointer; }
+  .note { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; font-size: 16px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .tabs button { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  a { color: inherit; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <p class="label">Рассказ вместо ленты · настройка на iPhone</p>
+  <h1>Как настроить</h1>
+  <p class="lead">Две вещи в приложении «Команды»: <b>автоматизация</b>, которая подменяет ленту рассказом, и <b>команда «Окно»</b>, которая на 10 минут пускает в приложение по делу. Минут десять один раз.</p>
+
+  <p class="label" style="margin-top:22px">Какое приложение подменяем</p>
+  <div class="tabs" id="tabs">
+    <button data-app="instagram" aria-pressed="true">Instagram</button>
+    <button data-app="linkedin" aria-pressed="false">LinkedIn</button>
+    <button data-app="youtube" aria-pressed="false">YouTube</button>
+  </div>
+
+  <h2>1. Команда «Окно»</h2>
+  <p class="why">Её запускает ссылка «Мне правда нужно в <span class="app-name">Instagram</span>» внизу рассказа. Команда запоминает время и открывает приложение.</p>
+  <ol class="steps">
+    <li>Открой «Команды» → вкладка <span class="ui">«Команды»</span> → <span class="ui">«+»</span>.</li>
+    <li>Назови команду ровно <span class="ui">Окно</span> (нажми на название сверху → «Переименовать»).</li>
+    <li>Добавь действие <span class="ui">«Текст»</span> и напиши в нём любое слово, например <code>окно</code>.</li>
+    <li>Добавь действие <span class="ui">«Сохранить файл»</span>.
+      <div class="sub">Нажми на стрелку в действии: выключи «Спросить, куда сохранить», в «Подпапке» напиши <code>okno.txt</code>, включи «Перезаписать, если файл существует».</div></li>
+    <li>Добавь действие <span class="ui">«Открыть URL-адреса»</span> и вставь в него <span class="ui">«Входные данные команды»</span> (синяя переменная).</li>
+    <li>Нажми на значок <span class="ui">ⓘ</span> внизу и проверь, что команда принимает <span class="ui">текст</span>. Готово.</li>
+  </ol>
+
+  <h2>2. Автоматизация</h2>
+  <p class="why">Она срабатывает, когда открывается <span class="app-name">Instagram</span>. Если окно не открыто — показывает рассказ.</p>
+  <ol class="steps">
+    <li>Вкладка <span class="ui">«Автоматизация»</span> → <span class="ui">«+»</span> → <span class="ui">«Приложение»</span> → выбери <span class="app-name">Instagram</span>, отметь <span class="ui">«Открыто»</span>.</li>
+    <li>Выбери <span class="ui">«Запускать сразу»</span> → <span class="ui">«Далее»</span> → <span class="ui">«Новая пустая автоматизация»</span>.</li>
+    <li>Действие <span class="ui">«Получить файл из папки»</span>: папка <span class="ui">Shortcuts</span>, путь <code>okno.txt</code>. Выключи «Ошибка, если не найден».</li>
+    <li>Действие <span class="ui">«Если»</span>: <span class="ui">Файл</span> → <span class="ui">«имеет любое значение»</span>.</li>
+    <li>Внутри «Если»: <span class="ui">«Получить сведения о файлах»</span> → <span class="ui">«Дата изменения»</span> из файла.</li>
+    <li>Ниже: <span class="ui">«Получить время между датами»</span> — от <span class="ui">«Даты изменения»</span> до <span class="ui">«Текущей даты»</span>, в <span class="ui">минутах</span>.</li>
+    <li>Ниже: ещё одно <span class="ui">«Если»</span>: <span class="ui">«Время между датами»</span> → <span class="ui">«меньше»</span> → <code>10</code>. Внутри него — действие <span class="ui">«Остановить эту команду»</span>.</li>
+    <li>В самом конце, после обоих «Если», — <span class="ui">«Открыть URL-адреса»</span> с этой ссылкой (нажми, чтобы скопировать):
+      <span class="copy" id="link">https://chris-filatova.github.io/story/</span></li>
+  </ol>
+
+  <h2>3. Проверка</h2>
+  <ol class="steps">
+    <li>Открой <span class="app-name">Instagram</span> — должен появиться рассказ.</li>
+    <li>Нажми «Мне правда нужно в <span class="app-name">Instagram</span>». Телефон спросит, открыть ли «Команды», — разреши. Откроется <span class="app-name">Instagram</span>, без рассказа.</li>
+    <li>Закрой и открой его снова в течение 10 минут — рассказа нет. Через 10 минут — снова рассказ.</li>
+  </ol>
+
+  <p class="note"><b>Это черновик инструкции.</b> Названия действий могут чуть отличаться в зависимости от версии iOS. Если что-то не совпало — это ценная находка, напиши.</p>
+</main>
+<script>
+  const BASE = 'https://chris-filatova.github.io/story/';
+  const NAMES = { instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' };
+  let app = 'instagram';
+  function draw() {
+    document.querySelectorAll('.app-name').forEach(e => e.textContent = NAMES[app]);
+    document.getElementById('link').textContent = app === 'instagram' ? BASE : `${BASE}?from=${app}`;
+    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.app === app));
+  }
+  document.getElementById('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { app = b.dataset.app; draw(); } };
+  document.getElementById('link').onclick = async e => {
+    const el = e.currentTarget, text = el.textContent;
+    try { await navigator.clipboard.writeText(text); el.textContent = 'Скопировано ✓'; setTimeout(() => el.textContent = text, 1200); } catch {}
+  };
+  draw();
+</script>
+</body>
+</html>

@@ -196,12 +196,27 @@
 
   /* Вступление: объясняет подмену, чтобы она не выглядела как ошибка.
      Не отдельный экран, а шапка — первые строки рассказа видны сразу. */
-  .intro {
+  .intro { padding: 12px 0 18px; }
+  .intro-line {
     font-family: var(--serif);
     font-size: 26px;
     line-height: 1.2;
-    padding: 12px 0 22px;
   }
+
+  /* Тихий выход: запускает команду «Окно» — 10 минут приложение открывается без рассказа */
+  .escape {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 0;
+    font: 400 12px/1.4 var(--label);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .escape:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .end .escape { margin-top: 14px; }
   .intro[hidden] { display: none; }
   .intro + .meta + header.story-head { padding-top: 28px; padding-bottom: 22px; }
   .intro + .meta + header.story-head + .text { padding-top: 22px; }
@@ -209,7 +224,10 @@
 </head>
 <body>
   <main class="page">
-    <p class="intro" id="intro">У нас для тебя другая лента.</p>
+    <div class="intro" id="intro">
+      <p class="intro-line">У нас для тебя другая лента.</p>
+      <a class="escape" id="escape-top" href="#"></a>
+    </div>
     <div class="meta"><span id="count"></span><span id="time"></span></div>
     <header class="story-head">
       <h1 id="title"></h1>
@@ -253,6 +271,24 @@
     applyTheme(t); store.set('theme', t);
   };
 
+  // Откуда пришли: ?from=instagram|linkedin|youtube (вписывается в ссылку в автоматизации)
+  const APPS = {
+    instagram: { name: 'Instagram', url: 'instagram://' },
+    linkedin:  { name: 'LinkedIn',  url: 'linkedin://' },
+    youtube:   { name: 'YouTube',   url: 'youtube://' },
+  };
+  const app = APPS[(params.get('from') || '').toLowerCase()] || APPS.instagram;
+  // Выход через команду «Окно»: она запоминает время и открывает приложение,
+  // а автоматизация следующие 10 минут не подменяет его рассказом (см. setup.html)
+  const escapeHref = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Окно')
+    + '&input=text&text=' + encodeURIComponent(app.url);
+  function makeEscape(a) {
+    a.href = escapeHref;
+    a.textContent = `Мне правда нужно в ${app.name} →`;
+    return a;
+  }
+  makeEscape($('escape-top'));
+
   // Случайный рассказ, не повторяя предыдущий
   function pick() {
     const last = Number(store.get('last'));
@@ -279,6 +315,8 @@
     $('end').append('Конец. Текст — ');
     const a = document.createElement('a'); a.href = s.source; a.textContent = 'Викитека'; a.target = '_blank'; a.rel = 'noopener';
     $('end').append(a, ', общественное достояние');
+    const esc = makeEscape(document.createElement('a')); esc.className = 'escape';
+    $('end').append(document.createElement('br'), esc);
     document.title = `${s.title} — Рассказ вместо ленты`;
     window.scrollTo(0, 0);
     updateProgress();
