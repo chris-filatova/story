@@ -118,12 +118,6 @@
   .ov-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 36rem; width: 100%; margin: 0 auto; }
   .ov-foot { max-width: 36rem; width: 100%; margin: 0 auto; }
   .ov-big { font-size: clamp(40px, 12vw, 56px); line-height: 1.05; font-weight: 500; letter-spacing: -.01em; }
-  .cursor { display: inline-block; width: .5em; height: .9em; margin-left: .06em; vertical-align: -.08em; background: var(--ink); animation: blink 1.4s ease-in-out infinite; }
-  @keyframes blink { 50% { opacity: .15; } }
-  .ticks span { transition: opacity .5s ease; }
-  .ticks { margin-top: 22px; display: flex; gap: 14px; font: 500 20px/1 var(--mono); color: var(--muted); }
-  .ticks span { opacity: 0; }
-  .ticks span.on { opacity: 1; }
   .ov-kicker { margin-bottom: 14px; }
   .ov-title { font-size: clamp(36px, 11vw, 52px); line-height: 1.08; font-weight: 500; }
   .ov-by { margin-top: 16px; }
@@ -134,7 +128,7 @@
   @keyframes refresh { 0% { opacity: 1; } 100% { opacity: 0; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .flash.on, .cursor { animation: none; }
+    .flash.on { animation: none; }
     .feed { scroll-behavior: auto; }
   }
 
@@ -317,16 +311,14 @@
   }
 
   async function splash() {
-    const big = el('p', 'ov-big'); const typed = el('span'); const cur = el('span', 'cursor');
-    big.append(typed, cur);
-    const ticks = el('div', 'ticks'); for (let k = 0; k < 5; k++) ticks.append(el('span', null, '+'));
-    $('ov-mid').replaceChildren(big, ticks);
+    const big = el('p', 'ov-big'); const typed = el('span');
+    big.append(typed);
+    $('ov-mid').replaceChildren(big);
     const phrase = 'Альтернативная лента';
     skipTyping = reduced;
     for (let k = 1; k <= phrase.length && !skipTyping; k++) { typed.textContent = phrase.slice(0, k); await sleep(120); }
     typed.textContent = phrase;
-    for (const t of ticks.querySelectorAll('span')) { t.classList.add('on'); if (!skipTyping) await sleep(380); }
-    await sleep(skipTyping ? 300 : 1100);
+    await sleep(skipTyping ? 300 : 1600);
   }
 
   // «Читаем …»: сначала название — есть время его прочитать, — потом кнопка
