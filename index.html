@@ -3,242 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#E6E4DE">
-<title>Рассказ вместо ленты</title>
+<meta name="theme-color" content="#DDE1D8">
+<title>Альтернативная лента</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Literata:opsz,wght@7..72,400;7..72,500&family=Alegreya+Sans:wght@400;500&family=Golos+Text:wght@400;500&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Alegreya+Sans:wght@400;500&display=swap" rel="stylesheet">
+<!-- v2 (6.12): рассказ листается страницами, как короткие видео, и открывается через заставку.
+     Прежняя версия со сплошным скроллом — v1.html -->
 <style>
   :root {
-    --bg: #E6E4DE;
-    --ink: #2F2E2B;
-    --muted: #5F5D58;
-    --rule: #B9B6AE;
-    --flash: #2F2E2B;
+    --bg: #DDE1D8; --ink: #2C302A; --muted: #5A5F56; --rule: #A9AEA3; --flash: #2C302A;
+    --sans: "Alegreya Sans", system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-    --serif: "Literata", Georgia, serif;
-    --label: var(--mono);
+    --bar-h: 57px;
   }
   :root[data-theme="dark"] {
-    --bg: #2A2A28;
-    --ink: #CFCCC4;
-    --muted: #9A978F;
-    --rule: #4A4945;
-    --flash: #CFCCC4;
+    --bg: #262925; --ink: #CDD2C8; --muted: #969B90; --rule: #454A43; --flash: #CDD2C8;
   }
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--serif);
-    min-height: 100dvh;
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+  body { font-family: var(--sans); -webkit-text-size-adjust: 100%; }
+
+  .label {
+    font: 500 13px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
   }
 
-  .page {
-    max-width: 36rem;
-    margin: 0 auto;
-    padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 96px);
+  /* ───── Лента страниц: каждая страница на весь экран и «защёлкивается», как видео ───── */
+  .feed {
+    position: fixed; inset: 0;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .feed::-webkit-scrollbar { display: none; }
+  .card {
+    height: var(--vh, 100dvh);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    padding: calc(env(safe-area-inset-top) + 14px) 20px calc(var(--bar-h) + env(safe-area-inset-bottom) + 18px);
+  }
+  .inner { max-width: 36rem; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+  .card-meta {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border: 1px solid var(--rule); border-radius: 4px; margin-bottom: 18px;
+  }
+  .card-meta .t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .card-text { flex: 1; overflow: hidden; }
+  .card-text p { font-size: 23px; line-height: 1.5; hyphens: auto; -webkit-hyphens: auto; }
+  .card-text p + p { margin-top: .55em; }
+
+  .card-end .inner, .card-next .inner { justify-content: center; }
+  .end-title { font-size: 34px; line-height: 1.15; font-weight: 500; }
+  .end-by { margin-top: 10px; }
+  .end-src { margin-top: 26px; font: 400 13px/1.6 var(--mono); color: var(--muted); }
+  .end-src a { color: inherit; }
+  .hint { margin-top: 40px; }
+  .card-next .big { font-size: 34px; line-height: 1.15; font-weight: 500; }
+
+  .escape {
+    display: inline-block; margin-top: 18px; padding: 6px 0;
+    font: 400 13px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
   }
 
-  .meta {
-    display: flex;
-    justify-content: space-between;
-    font: 500 11px/1 var(--label);
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    padding: 10px 0;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-  }
-
-  header.story-head { padding: 40px 0 28px; border-bottom: 1px solid var(--rule); }
-  h1 {
-    font-weight: 500;
-    font-size: clamp(30px, 8vw, 40px);
-    line-height: 1.1;
-    letter-spacing: -.01em;
-  }
-  .byline {
-    margin-top: 14px;
-    font: 400 12px/1.4 var(--label);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .text { padding-top: 28px; }
-  .text p {
-    font-size: 18px;
-    line-height: 1.62;
-    hyphens: auto;
-    -webkit-hyphens: auto;
-  }
-  .text p + p { margin-top: .9em; }
-
-  .end {
-    margin-top: 48px;
-    padding-top: 14px;
-    border-top: 1px solid var(--rule);
-    font: 400 11px/1.6 var(--label);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .end a { color: inherit; }
-
+  /* ───── Нижняя панель ───── */
   nav.bar {
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    background: var(--bg);
-    border-top: 1px solid var(--rule);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+    background: var(--bg); border-top: 1px solid var(--rule);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .progress {
-    position: absolute; top: -1px; left: 0;
-    height: 2px; width: 0;
-    background: var(--ink);
-  }
-  .bar-inner {
-    max-width: 36rem;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr 2fr;
-  }
+  .progress { position: absolute; top: -1px; left: 0; height: 2px; width: 0; background: var(--ink); }
+  .bar-inner { max-width: 36rem; margin: 0 auto; display: grid; grid-template-columns: 1fr 2fr; }
   .bar button {
-    appearance: none;
-    background: none;
-    border: 0;
-    color: var(--ink);
-    font: 500 12px/1 var(--label);
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    text-align: left;
-    padding: 0 20px;
-    min-height: 56px;
-    cursor: pointer;
+    appearance: none; background: none; border: 0; color: var(--ink);
+    font: 500 14px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    text-align: left; padding: 0 20px; height: var(--bar-h); cursor: pointer;
   }
   .bar button + button { border-left: 1px solid var(--rule); }
-  .bar button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+  .bar button:focus-visible, .escape:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+
+  /* ───── Заставка: «Альтернативная лента» → «Читаем …» ───── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 5;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 28px);
+    cursor: pointer;
+  }
+  .overlay[hidden] { display: none; }
+  .ov-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 36rem; width: 100%; margin: 0 auto; }
+  .ov-foot { max-width: 36rem; width: 100%; margin: 0 auto; }
+  .ov-big { font-size: clamp(40px, 12vw, 56px); line-height: 1.05; font-weight: 500; letter-spacing: -.01em; }
+  .cursor { display: inline-block; width: .5em; height: .9em; margin-left: .06em; vertical-align: -.08em; background: var(--ink); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .ticks { margin-top: 22px; display: flex; gap: 14px; font: 500 20px/1 var(--mono); color: var(--muted); }
+  .ticks span { visibility: hidden; }
+  .ticks span.on { visibility: visible; }
+  .ov-kicker { margin-bottom: 14px; }
+  .ov-title { font-size: clamp(36px, 11vw, 52px); line-height: 1.08; font-weight: 500; }
+  .ov-by { margin-top: 16px; }
 
   /* Вспышка, как при перерисовке экрана E Ink */
-  .flash {
-    position: fixed; inset: 0;
-    background: var(--flash);
-    pointer-events: none;
-    opacity: 0;
-  }
-  .flash.on { animation: refresh 180ms steps(2, jump-none); }
+  .flash { position: fixed; inset: 0; z-index: 9; background: var(--flash); pointer-events: none; opacity: 0; }
+  .flash.on { animation: refresh 200ms steps(2, jump-none); }
   @keyframes refresh { 0% { opacity: 1; } 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .flash.on { animation: none; } }
 
-  /* ───────── Вариант B · «Пульт»: всё моно, зеленовато-серая бумага ───────── */
-  :root[data-variant="b"] {
-    --bg: #DDE1D8; --ink: #2C302A; --muted: #5A5F56; --rule: #A9AEA3; --flash: #2C302A;
-    --serif: var(--mono);
-  }
-  :root[data-variant="b"][data-theme="dark"] {
-    --bg: #262925; --ink: #CDD2C8; --muted: #969B90; --rule: #454A43; --flash: #CDD2C8;
-  }
-  [data-variant="b"] .meta { border: 1px solid var(--rule); padding: 10px 12px; border-radius: 4px; }
-  [data-variant="b"] header.story-head { padding: 32px 0 20px; }
-  [data-variant="b"] h1 { font-weight: 400; font-size: 26px; line-height: 1.2; text-transform: uppercase; letter-spacing: .02em; }
-  [data-variant="b"] .text p { font-size: 15.5px; line-height: 1.72; hyphens: manual; -webkit-hyphens: manual; }
-  [data-variant="b"] .text p + p { margin-top: 1.1em; }
-  [data-variant="b"] .bar-inner { padding: 10px 20px; gap: 8px; }
-  [data-variant="b"] .bar button { border: 1px solid var(--rule); border-radius: 4px; min-height: 44px; padding: 0 14px; }
-  [data-variant="b"] .bar button + button { border-left: 1px solid var(--rule); }
-
-  /* ───────── Вариант C · «Ридер»: книжная страница, кнопки-таблетки ───────── */
-  :root[data-variant="c"] {
-    --bg: #ECEAE4; --ink: #333230; --muted: #66645E; --rule: #C9C6BE; --flash: #333230;
-  }
-  :root[data-variant="c"][data-theme="dark"] {
-    --bg: #1F1F1E; --ink: #C9C6BF; --muted: #8F8C85; --rule: #3A3936; --flash: #C9C6BF;
-  }
-  [data-variant="c"] .meta { border: 0; justify-content: center; gap: 18px; }
-  [data-variant="c"] header.story-head { text-align: center; border-bottom: 0; padding: 40px 0 0; }
-  [data-variant="c"] h1 { font-weight: 400; font-size: 32px; }
-  [data-variant="c"] .byline { font: italic 400 16px/1.4 var(--serif); text-transform: none; letter-spacing: 0; }
-  [data-variant="c"] .text { padding-top: 0; }
-  [data-variant="c"] .text::before { content: "＊"; display: block; text-align: center; color: var(--muted); padding: 22px 0 26px; }
-  [data-variant="c"] .text p { font-size: 18.5px; line-height: 1.58; text-align: justify; text-indent: 1.4em; }
-  [data-variant="c"] .text p + p { margin-top: 0; }
-  [data-variant="c"] .end { text-align: center; border-top: 0; }
-  [data-variant="c"] nav.bar { border-top: 0; }
-  [data-variant="c"] .progress { display: none; }
-  [data-variant="c"] .bar-inner { display: flex; justify-content: center; gap: 8px; padding: 10px 20px 14px; }
-  [data-variant="c"] .bar button { border: 1px solid var(--ink); border-radius: 999px; min-height: 44px; padding: 0 20px; text-align: center; text-transform: none; letter-spacing: .02em; font-size: 13px; }
-  [data-variant="c"] .bar button + button { border-left: 1px solid var(--ink); background: var(--ink); color: var(--bg); }
-
-  /* ───────── Раунд 2: вёрстка A + зеленовато-серая бумага B + гротески ───────── */
-  :root[data-variant="d"], :root[data-variant="e"], :root[data-variant="f"] {
-    --bg: #DDE1D8; --ink: #2C302A; --muted: #5A5F56; --rule: #A9AEA3; --flash: #2C302A;
-  }
-  :root[data-variant="d"][data-theme="dark"], :root[data-variant="e"][data-theme="dark"], :root[data-variant="f"][data-theme="dark"] {
-    --bg: #262925; --ink: #CDD2C8; --muted: #969B90; --rule: #454A43; --flash: #CDD2C8;
-  }
-  /* D · Alegreya Sans — «книжный» гротеск с каллиграфическим следом */
-  :root[data-variant="d"] { --serif: "Alegreya Sans", system-ui, sans-serif; }
-  /* 5.12: 19px на iPhone читался мелко — подняли до размера обычной читалки (~30 знаков в строке) */
-  [data-variant="d"] .text p { font-size: 23px; line-height: 1.5; }
-  [data-variant="d"] .meta, [data-variant="d"] .byline, [data-variant="d"] .end, [data-variant="d"] .escape { font-size: 13px; }
-  [data-variant="d"] .bar button { font-size: 14px; }
-  [data-variant="d"] h1 { font-size: clamp(32px, 9vw, 42px); }
-  /* E · Golos Text — спокойный современный гротеск, сделан под кириллицу */
-  :root[data-variant="e"] { --serif: "Golos Text", system-ui, sans-serif; }
-  [data-variant="e"] .text p { font-size: 17px; line-height: 1.62; }
-  /* F · Onest — мягкий гротеск везде, без моноширинного вообще */
-  :root[data-variant="f"] { --serif: "Onest", system-ui, sans-serif; --label: "Onest", system-ui, sans-serif; }
-  [data-variant="f"] .text p { font-size: 17px; line-height: 1.62; }
-  [data-variant="f"] .meta, [data-variant="f"] .byline, [data-variant="f"] .end, [data-variant="f"] .bar button { letter-spacing: .04em; }
-  /* общая для раунда 2 деталь из B: рамка у верхней строки */
-  [data-variant="d"] .meta, [data-variant="e"] .meta, [data-variant="f"] .meta { border: 1px solid var(--rule); padding: 10px 12px; border-radius: 4px; }
-
-  /* Вступление: объясняет подмену, чтобы она не выглядела как ошибка.
-     Не отдельный экран, а шапка — первые строки рассказа видны сразу. */
-  .intro { padding: 12px 0 18px; }
-  .intro-line {
-    font-family: var(--serif);
-    font-size: 26px;
-    line-height: 1.2;
+  @media (prefers-reduced-motion: reduce) {
+    .flash.on, .cursor { animation: none; }
+    .feed { scroll-behavior: auto; }
   }
 
-  /* Тихий выход: запускает команду «Окно» — 10 минут приложение открывается без рассказа */
-  .escape {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 6px 0;
-    font: 400 12px/1.4 var(--label);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .escape:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .end .escape { margin-top: 14px; }
-  .intro[hidden] { display: none; }
-  .intro + .meta + header.story-head { padding-top: 28px; padding-bottom: 22px; }
-  .intro + .meta + header.story-head + .text { padding-top: 22px; }
+  /* Невидимая копия страницы — по ней текст режется на страницы */
+  .measure { position: fixed; left: 0; top: 0; width: 100%; visibility: hidden; pointer-events: none; z-index: -1; }
 </style>
 </head>
 <body>
-  <main class="page">
-    <div class="intro" id="intro">
-      <p class="intro-line">У нас для тебя другая лента.</p>
-      <a class="escape" id="escape-top" href="#"></a>
-    </div>
-    <div class="meta"><span id="count"></span><span id="time"></span></div>
-    <header class="story-head">
-      <h1 id="title"></h1>
-      <p class="byline" id="byline"></p>
-    </header>
-    <article class="text" id="text"></article>
-    <footer class="end" id="end"></footer>
-  </main>
+  <main class="feed" id="feed" aria-live="polite"></main>
 
   <nav class="bar" aria-label="Управление">
     <div class="progress" id="progress"></div>
@@ -248,22 +129,30 @@
     </div>
   </nav>
 
+  <div class="overlay" id="overlay" hidden>
+    <p class="label">Рассказ вместо ленты</p>
+    <div class="ov-mid" id="ov-mid"></div>
+    <div class="ov-foot"><a class="escape" id="ov-escape" href="#"></a></div>
+  </div>
+
   <div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="measure card" id="measure" aria-hidden="true">
+    <div class="inner"><div class="card-meta label"><span>x</span></div><div class="card-text"></div></div>
+  </div>
 
 <script src="stories.js?v=2"></script><!-- меняй v при обновлении рассказов, чтобы не грузилась старая версия из кэша -->
 <script>
   const stories = window.STORIES || [];
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // новый рассказ всегда с начала
-  // ?v=a|b|c — вариант дизайна, ?s=0..n — конкретный рассказ, ?t=light|dark — тема (для сравнения)
   const params = new URLSearchParams(location.search);
-  document.documentElement.dataset.variant = params.get('v') || 'd'; // выбран 4.12: D · Alegreya Sans
   const $ = (id) => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch {} }
   };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-  // Тема
+  // ───── Тема ─────
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -274,26 +163,22 @@
     applyTheme(t); store.set('theme', t);
   };
 
-  // Откуда пришли: ?from=instagram|linkedin|youtube (вписывается в ссылку в автоматизации)
+  // ───── Откуда пришли и выход через команду «Окно» (см. setup.html) ─────
   const APPS = {
     instagram: { name: 'Instagram', url: 'instagram://' },
     linkedin:  { name: 'LinkedIn',  url: 'linkedin://' },
     youtube:   { name: 'YouTube',   url: 'youtube://' },
   };
   const app = APPS[(params.get('from') || '').toLowerCase()] || APPS.instagram;
-  // Выход через команду «Окно»: она запоминает время и открывает приложение,
-  // а автоматизация следующие 10 минут не подменяет его рассказом (см. setup.html)
-  const escapeHref = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Окно')
-    + '&input=text&text=' + encodeURIComponent(app.url);
+  const escapeHref = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Окно') + '&input=text&text=' + encodeURIComponent(app.url);
   function makeEscape(a) {
-    a.href = escapeHref;
-    a.textContent = `Мне правда нужно в ${app.name} →`;
+    a.href = escapeHref; a.textContent = `Мне правда нужно в ${app.name} →`;
+    a.addEventListener('click', e => e.stopPropagation());
     return a;
   }
-  makeEscape($('escape-top'));
+  makeEscape($('ov-escape'));
 
-  // Случайный рассказ без повторов: пока не показаны все, уже показанные не выпадают.
-  // Помним по названию, чтобы при добавлении рассказов память не сбивалась.
+  // ───── Выбор рассказа без повторов, пока не показаны все ─────
   function seenList() { try { return JSON.parse(store.get('seen') || '[]'); } catch { return []; } }
   function markSeen(i) {
     const seen = seenList(); const t = stories[i].title;
@@ -308,47 +193,148 @@
     markSeen(i);
     return i;
   }
+  const minutes = s => Math.max(1, Math.round(s.paragraphs.reduce((n, p) => n + p.length, 0) / 1100));
+  const byline = s => s.year ? `${s.author} · ${s.year}` : s.author;
 
-  function minutes(s) {
-    const chars = s.paragraphs.reduce((n, p) => n + p.length, 0);
-    return Math.max(1, Math.round(chars / 1100));
+  // ───── Нарезка текста на страницы по размеру экрана ─────
+  function paginate(paragraphs) {
+    const box = document.querySelector('#measure .card-text');
+    const fits = () => box.scrollHeight <= box.clientHeight + 1;
+    const pages = []; let cur = [];
+    const flush = () => { if (cur.length) pages.push(cur); cur = []; box.replaceChildren(); };
+    for (const para of paragraphs) {
+      let words = para.split(' ');
+      while (words.length) {
+        const p = el('p', null, words.join(' ')); box.append(p);
+        if (fits()) { cur.push(p.textContent); break; }
+        // абзац не влез целиком — ищем, сколько слов поместится
+        let lo = 0, hi = words.length - 1;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          p.textContent = words.slice(0, mid).join(' ');
+          if (fits()) lo = mid; else hi = mid - 1;
+        }
+        if (lo === 0) { p.remove(); if (!cur.length) { cur.push(words.join(' ')); words = []; } flush(); continue; }
+        cur.push(words.slice(0, lo).join(' '));
+        words = words.slice(lo);
+        flush();
+      }
+    }
+    flush();
+    return pages;
   }
 
-  function render(i) {
+  // ───── Сборка ленты одного рассказа ─────
+  let current = null, pageCount = 0;
+  function build(i) {
     const s = stories[i];
-    $('count').textContent = `№ ${String(i + 1).padStart(2, '0')} / ${String(stories.length).padStart(2, '0')}`;
-    $('time').textContent = `≈ ${minutes(s)} мин`;
-    $('title').textContent = s.title;
-    $('byline').textContent = s.year ? `${s.author} · ${s.year}` : s.author;
-    const text = $('text');
-    text.replaceChildren(...s.paragraphs.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
-    $('end').innerHTML = '';
-    $('end').append('Конец. Текст — ');
-    const a = document.createElement('a'); a.href = s.source; a.textContent = 'Викитека'; a.target = '_blank'; a.rel = 'noopener';
-    $('end').append(a, ', общественное достояние');
-    const esc = makeEscape(document.createElement('a')); esc.className = 'escape';
-    $('end').append(document.createElement('br'), esc);
-    document.title = `${s.title} — Рассказ вместо ленты`;
-    window.scrollTo(0, 0);
+    const pages = paginate(s.paragraphs);
+    pageCount = pages.length;
+    const feed = $('feed');
+    const cards = pages.map((paras, n) => {
+      const c = el('section', 'card'); const inner = el('div', 'inner');
+      const meta = el('div', 'card-meta label');
+      meta.append(el('span', 't', s.title), el('span', null, `${n + 1} / ${pages.length}`));
+      const text = el('div', 'card-text');
+      text.append(...paras.map(t => el('p', null, t)));
+      inner.append(meta, text); c.append(inner); return c;
+    });
+    // Конец рассказа
+    const end = el('section', 'card card-end'); const ei = el('div', 'inner');
+    const src = el('p', 'end-src'); const a = el('a', null, 'Викитека'); a.href = s.source; a.target = '_blank'; a.rel = 'noopener';
+    src.append('Текст — ', a, ', общественное достояние');
+    ei.append(el('p', 'label', 'Конец'), el('h2', 'end-title', s.title), el('p', 'label end-by', byline(s)), src,
+              makeEscape(el('a', 'escape')), el('p', 'label hint', 'Листай дальше — другой рассказ ↓'));
+    end.append(ei);
+    // Карточка-переход: долистал до неё — открывается следующий рассказ
+    const next = el('section', 'card card-next'); const ni = el('div', 'inner');
+    ni.append(el('p', 'label', 'Дальше'), el('p', 'big', 'Другой рассказ'));
+    next.append(ni);
+    feed.replaceChildren(...cards, end, next);
+    feed.scrollTop = 0;
+    current = i;
+    document.title = `${s.title} — Альтернативная лента`;
     updateProgress();
+    nextObserver.observe(next);
   }
 
+  function cardIndex() { const f = $('feed'); return Math.round(f.scrollTop / (f.clientHeight || 1)); }
   function updateProgress() {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    $('progress').style.width = (max > 0 ? Math.min(1, scrollY / max) * 100 : 100) + '%';
+    const total = pageCount + 1;
+    $('progress').style.width = Math.min(1, cardIndex() / total) * 100 + '%';
   }
-  addEventListener('scroll', updateProgress, { passive: true });
-  addEventListener('resize', updateProgress);
+  $('feed').addEventListener('scroll', updateProgress, { passive: true });
 
-  $('next').onclick = () => {
-    const f = $('flash');
-    f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-    $('intro').hidden = true; // вступление только при входе из «ленты», дальше просто рассказы
-    setTimeout(() => render(pick()), 90);
-  };
+  const nextObserver = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting && e.intersectionRatio > 0.6 && !busy) { nextObserver.unobserve(e.target); openStory(pick(), false); }
+  }, { root: $('feed'), threshold: [0.6] });
+
+  // ───── Заставка ─────
+  let skip = null, busy = false;
+  const wait = ms => new Promise(r => { const t = setTimeout(r, ms); skip = () => { clearTimeout(t); r(); }; });
+  $('overlay').addEventListener('click', () => skip && skip());
+  function flash() {
+    if (reduced) return;
+    const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  }
+
+  async function splash() {
+    const mid = $('ov-mid'); const big = el('p', 'ov-big'); const typed = el('span'); const cur = el('span', 'cursor');
+    big.append(typed, cur);
+    const ticks = el('div', 'ticks'); for (let k = 0; k < 5; k++) ticks.append(el('span', null, '+'));
+    mid.replaceChildren(big, ticks);
+    const phrase = 'Альтернативная лента';
+    if (reduced) { typed.textContent = phrase; ticks.querySelectorAll('span').forEach(t => t.classList.add('on')); await wait(900); return; }
+    let done = false; const finish = () => { done = true; typed.textContent = phrase; ticks.querySelectorAll('span').forEach(t => t.classList.add('on')); };
+    const p = wait(phrase.length * 55 + 5 * 160 + 700); const prevSkip = skip; skip = () => { finish(); prevSkip(); };
+    for (let k = 1; k <= phrase.length && !done; k++) { typed.textContent = phrase.slice(0, k); await new Promise(r => setTimeout(r, 55)); }
+    const tk = ticks.querySelectorAll('span');
+    for (let k = 0; k < tk.length && !done; k++) { tk[k].classList.add('on'); await new Promise(r => setTimeout(r, 160)); }
+    await p;
+  }
+
+  async function titleCard(s) {
+    const mid = $('ov-mid');
+    mid.replaceChildren(el('p', 'label ov-kicker', 'Читаем'), el('h1', 'ov-title', s.title), el('p', 'label ov-by', `${byline(s)} · ≈ ${minutes(s)} мин`));
+    await wait(reduced ? 1000 : 1700);
+  }
+
+  async function openStory(i, withSplash) {
+    busy = true;
+    $('overlay').hidden = false;
+    // Кириллица шрифта — отдельный файл: грузим именно её, иначе страницы нарежутся по запасному шрифту
+    const fontsReady = document.fonts
+      ? Promise.all([document.fonts.load('23px "Alegreya Sans"', 'Жизнь ёлка'), document.fonts.load('500 13px "IBM Plex Mono"', 'Жизнь')]).then(() => document.fonts.ready).catch(() => {})
+      : Promise.resolve();
+    if (withSplash) { await splash(); flash(); }
+    else flash();
+    await fontsReady;
+    build(i);                       // собираем страницы за заставкой
+    await titleCard(stories[i]);
+    flash();
+    await new Promise(r => setTimeout(r, reduced ? 0 : 90));
+    $('overlay').hidden = true;
+    skip = null; busy = false;
+  }
+
+  $('next').onclick = () => { if (!busy) openStory(pick(), false); };
+
+  // Поворот экрана или смена ширины — перенарезаем страницы, остаёмся примерно на том же месте
+  let lastW = innerWidth, lastH = innerHeight;
+  function setVH() { document.documentElement.style.setProperty('--vh', innerHeight + 'px'); }
+  setVH();
+  addEventListener('resize', () => {
+    if (Math.abs(innerWidth - lastW) < 2 && Math.abs(innerHeight - lastH) < 80) return;
+    lastW = innerWidth; lastH = innerHeight; setVH();
+    if (current == null || busy) return;
+    const frac = cardIndex() / Math.max(1, pageCount);
+    build(current);
+    const f = $('feed'); f.scrollTop = Math.round(frac * pageCount) * f.clientHeight;
+  });
 
   const forced = Number(params.get('s'));
-  if (params.has('s') && stories[forced]) { markSeen(forced); render(forced); } else render(pick());
+  if (params.has('s') && stories[forced]) { markSeen(forced); openStory(forced, true); }
+  else openStory(pick(), true);
 </script>
 </body>
 </html>
