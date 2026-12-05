@@ -49,6 +49,7 @@
     padding: 10px 12px; border: 1px solid var(--rule); border-radius: 4px; margin-bottom: 18px;
   }
   .card-meta .t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .card-meta .pg { white-space: nowrap; flex: none; }
   .card-text { flex: 1; overflow: hidden; }
   .card-text p { font-size: 23px; line-height: 1.5; hyphens: auto; -webkit-hyphens: auto; }
   .card-text p + p { margin-top: .55em; }
@@ -92,14 +93,37 @@
     cursor: pointer;
   }
   .overlay[hidden] { display: none; }
+  /* Мягкие переходы вместо вспышек: чтение бывает и вечером, в темноте */
+  .overlay { transition: opacity .7s ease; }
+  .overlay.out { opacity: 0; }
+  .ov-mid > * { transition: opacity .6s ease; }
+  .ov-mid.out > * { opacity: 0; }
+  .card-text p.story-by { font: 500 13px/1.3 var(--mono); }
+  .start {
+    margin-top: 40px; align-self: flex-start;
+    appearance: none; background: var(--ink); color: var(--bg); border: 0; border-radius: 999px;
+    font: 500 14px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    padding: 0 26px; height: 52px; cursor: pointer;
+    opacity: 0; transition: opacity .8s ease;
+  }
+  .start.on { opacity: 1; }
+  .start:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .feed { transition: opacity .6s ease; }
+  .feed.out { opacity: 0; }
+
+  /* Шапка первой страницы, как в v1: название, автор и год */
+  .story-head { padding: 10px 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule); }
+  .story-title { font-size: clamp(32px, 9vw, 40px); line-height: 1.1; font-weight: 500; }
+  .story-by { margin-top: 12px; }
   .ov-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 36rem; width: 100%; margin: 0 auto; }
   .ov-foot { max-width: 36rem; width: 100%; margin: 0 auto; }
   .ov-big { font-size: clamp(40px, 12vw, 56px); line-height: 1.05; font-weight: 500; letter-spacing: -.01em; }
-  .cursor { display: inline-block; width: .5em; height: .9em; margin-left: .06em; vertical-align: -.08em; background: var(--ink); animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
+  .cursor { display: inline-block; width: .5em; height: .9em; margin-left: .06em; vertical-align: -.08em; background: var(--ink); animation: blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  .ticks span { transition: opacity .5s ease; }
   .ticks { margin-top: 22px; display: flex; gap: 14px; font: 500 20px/1 var(--mono); color: var(--muted); }
-  .ticks span { visibility: hidden; }
-  .ticks span.on { visibility: visible; }
+  .ticks span { opacity: 0; }
+  .ticks span.on { opacity: 1; }
   .ov-kicker { margin-bottom: 14px; }
   .ov-title { font-size: clamp(36px, 11vw, 52px); line-height: 1.08; font-weight: 500; }
   .ov-by { margin-top: 16px; }
@@ -132,10 +156,8 @@
   <div class="overlay" id="overlay" hidden>
     <p class="label">Рассказ вместо ленты</p>
     <div class="ov-mid" id="ov-mid"></div>
-    <div class="ov-foot"><a class="escape" id="ov-escape" href="#"></a></div>
   </div>
 
-  <div class="flash" id="flash" aria-hidden="true"></div>
   <div class="measure card" id="measure" aria-hidden="true">
     <div class="inner"><div class="card-meta label"><span>x</span></div><div class="card-text"></div></div>
   </div>
@@ -176,7 +198,6 @@
     a.addEventListener('click', e => e.stopPropagation());
     return a;
   }
-  makeEscape($('ov-escape'));
 
   // ───── Выбор рассказа без повторов, пока не показаны все ─────
   function seenList() { try { return JSON.parse(store.get('seen') || '[]'); } catch { return []; } }
@@ -197,11 +218,20 @@
   const byline = s => s.year ? `${s.author} · ${s.year}` : s.author;
 
   // ───── Нарезка текста на страницы по размеру экрана ─────
-  function paginate(paragraphs) {
+  function storyHead(s) {
+    const h = el('div', 'story-head');
+    h.append(el('h2', 'story-title', s.title), el('p', 'label story-by', byline(s)));
+    return h;
+  }
+  function paginate(s) {
+    const paragraphs = s.paragraphs;
     const box = document.querySelector('#measure .card-text');
     const fits = () => box.scrollHeight <= box.clientHeight + 1;
     const pages = []; let cur = [];
-    const flush = () => { if (cur.length) pages.push(cur); cur = []; box.replaceChildren(); };
+    // на первой странице сверху шапка с названием и автором — она тоже занимает место
+    const startPage = () => { box.replaceChildren(); if (!pages.length) box.append(storyHead(s)); };
+    const flush = () => { if (cur.length) pages.push(cur); cur = []; startPage(); };
+    startPage();
     for (const para of paragraphs) {
       let words = para.split(' ');
       while (words.length) {
@@ -228,14 +258,16 @@
   let current = null, pageCount = 0;
   function build(i) {
     const s = stories[i];
-    const pages = paginate(s.paragraphs);
+    const pages = paginate(s);
     pageCount = pages.length;
     const feed = $('feed');
     const cards = pages.map((paras, n) => {
       const c = el('section', 'card'); const inner = el('div', 'inner');
       const meta = el('div', 'card-meta label');
-      meta.append(el('span', 't', s.title), el('span', null, `${n + 1} / ${pages.length}`));
+      // на первой странице автор уже есть в шапке — не повторяем
+      meta.append(el('span', 't', n === 0 ? '' : s.author), el('span', 'pg', `${n + 1} / ${pages.length} · ≈ ${minutes(s)} мин`));
       const text = el('div', 'card-text');
+      if (n === 0) text.append(storyHead(s));
       text.append(...paras.map(t => el('p', null, t)));
       inner.append(meta, text); c.append(inner); return c;
     });
@@ -270,51 +302,65 @@
   }, { root: $('feed'), threshold: [0.6] });
 
   // ───── Заставка ─────
-  let skip = null, busy = false;
-  const wait = ms => new Promise(r => { const t = setTimeout(r, ms); skip = () => { clearTimeout(t); r(); }; });
-  $('overlay').addEventListener('click', () => skip && skip());
-  function flash() {
-    if (reduced) return;
-    const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  // Всё мягко и без спешки: человек может читать вечером, в темноте
+  let busy = false, skipTyping = false;
+  const sleep = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  $('overlay').addEventListener('click', e => { if (!e.target.closest('.start')) skipTyping = true; });
+
+  // Плавная смена содержимого заставки: старое гаснет, новое проявляется
+  async function swap(nodes) {
+    const mid = $('ov-mid');
+    if (mid.children.length) { mid.classList.add('out'); await sleep(600); }
+    mid.classList.add('out'); mid.replaceChildren(...nodes);
+    await nextFrame(); mid.classList.remove('out');
   }
 
   async function splash() {
-    const mid = $('ov-mid'); const big = el('p', 'ov-big'); const typed = el('span'); const cur = el('span', 'cursor');
+    const big = el('p', 'ov-big'); const typed = el('span'); const cur = el('span', 'cursor');
     big.append(typed, cur);
     const ticks = el('div', 'ticks'); for (let k = 0; k < 5; k++) ticks.append(el('span', null, '+'));
-    mid.replaceChildren(big, ticks);
+    $('ov-mid').replaceChildren(big, ticks);
     const phrase = 'Альтернативная лента';
-    if (reduced) { typed.textContent = phrase; ticks.querySelectorAll('span').forEach(t => t.classList.add('on')); await wait(900); return; }
-    let done = false; const finish = () => { done = true; typed.textContent = phrase; ticks.querySelectorAll('span').forEach(t => t.classList.add('on')); };
-    const p = wait(phrase.length * 55 + 5 * 160 + 700); const prevSkip = skip; skip = () => { finish(); prevSkip(); };
-    for (let k = 1; k <= phrase.length && !done; k++) { typed.textContent = phrase.slice(0, k); await new Promise(r => setTimeout(r, 55)); }
-    const tk = ticks.querySelectorAll('span');
-    for (let k = 0; k < tk.length && !done; k++) { tk[k].classList.add('on'); await new Promise(r => setTimeout(r, 160)); }
-    await p;
+    skipTyping = reduced;
+    for (let k = 1; k <= phrase.length && !skipTyping; k++) { typed.textContent = phrase.slice(0, k); await sleep(120); }
+    typed.textContent = phrase;
+    for (const t of ticks.querySelectorAll('span')) { t.classList.add('on'); if (!skipTyping) await sleep(380); }
+    await sleep(skipTyping ? 300 : 1100);
   }
 
+  // «Читаем …»: сначала название — есть время его прочитать, — потом кнопка
   async function titleCard(s) {
-    const mid = $('ov-mid');
-    mid.replaceChildren(el('p', 'label ov-kicker', 'Читаем'), el('h1', 'ov-title', s.title), el('p', 'label ov-by', `${byline(s)} · ≈ ${minutes(s)} мин`));
-    await wait(reduced ? 1000 : 1700);
+    const start = el('button', 'start', 'Начать чтение'); start.type = 'button';
+    await swap([el('p', 'label ov-kicker', 'Читаем'), el('h1', 'ov-title', s.title),
+                el('p', 'label ov-by', `${byline(s)} · ≈ ${minutes(s)} мин`), start]);
+    await sleep(1600);
+    start.classList.add('on');
+    await new Promise(r => start.addEventListener('click', r, { once: true }));
   }
 
   async function openStory(i, withSplash) {
     busy = true;
-    $('overlay').hidden = false;
+    const ov = $('overlay');
     // Кириллица шрифта — отдельный файл: грузим именно её, иначе страницы нарежутся по запасному шрифту
     const fontsReady = document.fonts
       ? Promise.all([document.fonts.load('23px "Alegreya Sans"', 'Жизнь ёлка'), document.fonts.load('500 13px "IBM Plex Mono"', 'Жизнь')]).then(() => document.fonts.ready).catch(() => {})
       : Promise.resolve();
-    if (withSplash) { await splash(); flash(); }
-    else flash();
+    if (withSplash) {
+      ov.hidden = false; ov.classList.remove('out');
+      await splash();
+    } else {
+      // из ленты — заставка проявляется поверх текста
+      $('ov-mid').replaceChildren();
+      ov.classList.add('out'); ov.hidden = false;
+      await nextFrame(); ov.classList.remove('out'); await sleep(700);
+    }
     await fontsReady;
-    build(i);                       // собираем страницы за заставкой
+    build(i);                       // собираем страницы, пока заставка на экране
     await titleCard(stories[i]);
-    flash();
-    await new Promise(r => setTimeout(r, reduced ? 0 : 90));
-    $('overlay').hidden = true;
-    skip = null; busy = false;
+    ov.classList.add('out'); await sleep(700);
+    ov.hidden = true; ov.classList.remove('out');
+    busy = false;
   }
 
   $('next').onclick = () => { if (!busy) openStory(pick(), false); };
