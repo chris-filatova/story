@@ -144,13 +144,13 @@
   <nav class="bar" aria-label="Управление">
     <div class="progress" id="progress"></div>
     <div class="bar-inner">
-      <button id="theme" type="button">Тема</button>
-      <button id="next" type="button">Другой рассказ →</button>
+      <button id="theme" type="button"></button>
+      <button id="next" type="button"></button>
     </div>
   </nav>
 
   <div class="overlay" id="overlay" hidden>
-    <p class="label">Рассказ вместо ленты</p>
+    <p class="label" id="brand"></p>
     <div class="ov-mid" id="ov-mid"></div>
   </div>
 
@@ -158,7 +158,35 @@
     <div class="inner"><div class="card-meta label"><span>x</span></div><div class="card-text"></div></div>
   </div>
 
-<script src="stories.js?v=2"></script><!-- меняй v при обновлении рассказов, чтобы не грузилась старая версия из кэша -->
+<script>
+  // ───── Язык: ?lang=ru|en|sr, потом сохранённый выбор, потом язык телефона ─────
+  const T = {
+    ru: { brand: 'Рассказ вместо ленты', phrase: 'Альтернативная лента', nav: 'Управление', theme: 'Тема', next: 'Другой рассказ →',
+          reading: 'Читаем', start: 'Начать чтение', min: 'мин', end: 'Конец', nextLabel: 'Дальше', nextBig: 'Другой рассказ',
+          hint: 'Листай дальше — другой рассказ ↓', escape: 'Мне правда нужно в {app} →',
+          src: ['Текст — ', 'Викитека', ', общественное достояние'] },
+    en: { brand: 'A story instead of the feed', phrase: 'Alternative feed', nav: 'Controls', theme: 'Theme', next: 'Another story →',
+          reading: 'Now reading', start: 'Start reading', min: 'min', end: 'The end', nextLabel: 'Next', nextBig: 'Another story',
+          hint: 'Keep scrolling for another story ↓', escape: 'I really need {app} →',
+          src: ['Text: ', 'Wikisource', ', public domain'] },
+    sr: { brand: 'Прича уместо фида', phrase: 'Алтернативни фид', nav: 'Управљање', theme: 'Тема', next: 'Друга прича →',
+          reading: 'Читамо', start: 'Почни читање', min: 'мин', end: 'Крај', nextLabel: 'Даље', nextBig: 'Друга прича',
+          hint: 'Листај даље — друга прича ↓', escape: 'Стварно ми треба {app} →',
+          src: ['Текст — ', 'Викизворник', ', јавно добро'] },
+  };
+  const LANG = (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (T[q]) { try { localStorage.setItem('lang', q); } catch {} return q; }
+    let saved = null; try { saved = localStorage.getItem('lang'); } catch {}
+    if (T[saved]) return saved;
+    const nav = (navigator.language || 'ru').slice(0, 2).toLowerCase();
+    return ['ru', 'uk', 'be'].includes(nav) ? 'ru' : ['sr', 'hr', 'bs'].includes(nav) ? 'sr' : 'en';
+  })();
+  const L = T[LANG];
+  document.documentElement.lang = LANG;
+  // меняй v при обновлении рассказов, чтобы не грузилась старая версия из кэша
+  document.write(`<script src="${LANG === 'ru' ? 'stories.js' : `stories-${LANG}.js`}?v=3"><\/script>`);
+</script>
 <script>
   const stories = window.STORIES || [];
   const params = new URLSearchParams(location.search);
@@ -168,6 +196,10 @@
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch {} }
   };
+  $('theme').textContent = L.theme; $('next').textContent = L.next; $('brand').textContent = L.brand;
+  document.querySelector('nav.bar').setAttribute('aria-label', L.nav);
+  // у каждого языка своя история показанных рассказов (у русского — прежние ключи)
+  const K = k => LANG === 'ru' ? k : `${k}-${LANG}`;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   // ───── Тема ─────
@@ -190,22 +222,22 @@
   const app = APPS[(params.get('from') || '').toLowerCase()] || APPS.instagram;
   const escapeHref = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Окно') + '&input=text&text=' + encodeURIComponent(app.url);
   function makeEscape(a) {
-    a.href = escapeHref; a.textContent = `Мне правда нужно в ${app.name} →`;
+    a.href = escapeHref; a.textContent = L.escape.replace('{app}', app.name);
     a.addEventListener('click', e => e.stopPropagation());
     return a;
   }
 
   // ───── Выбор рассказа без повторов, пока не показаны все ─────
-  function seenList() { try { return JSON.parse(store.get('seen') || '[]'); } catch { return []; } }
+  function seenList() { try { return JSON.parse(store.get(K('seen')) || '[]'); } catch { return []; } }
   function markSeen(i) {
     const seen = seenList(); const t = stories[i].title;
     if (!seen.includes(t)) seen.push(t);
-    store.set('seen', JSON.stringify(seen)); store.set('last', i);
+    store.set(K('seen'), JSON.stringify(seen)); store.set(K('last'), i);
   }
   function pick() {
-    const seen = seenList(), last = Number(store.get('last'));
+    const seen = seenList(), last = Number(store.get(K('last')));
     let pool = stories.map((_, i) => i).filter(i => !seen.includes(stories[i].title));
-    if (!pool.length) { store.set('seen', '[]'); pool = stories.map((_, i) => i).filter(i => stories.length < 2 || i !== last); }
+    if (!pool.length) { store.set(K('seen'), '[]'); pool = stories.map((_, i) => i).filter(i => stories.length < 2 || i !== last); }
     const i = pool[Math.floor(Math.random() * pool.length)];
     markSeen(i);
     return i;
@@ -261,7 +293,7 @@
       const c = el('section', 'card'); const inner = el('div', 'inner');
       const meta = el('div', 'card-meta label');
       // на первой странице автор уже есть в шапке — не повторяем
-      meta.append(el('span', 't', n === 0 ? '' : s.author), el('span', 'pg', `${n + 1} / ${pages.length} · ≈ ${minutes(s)} мин`));
+      meta.append(el('span', 't', n === 0 ? '' : s.author), el('span', 'pg', `${n + 1} / ${pages.length} · ≈ ${minutes(s)} ${L.min}`));
       const text = el('div', 'card-text');
       if (n === 0) text.append(storyHead(s));
       text.append(...paras.map(t => el('p', null, t)));
@@ -269,19 +301,19 @@
     });
     // Конец рассказа
     const end = el('section', 'card card-end'); const ei = el('div', 'inner');
-    const src = el('p', 'end-src'); const a = el('a', null, 'Викитека'); a.href = s.source; a.target = '_blank'; a.rel = 'noopener';
-    src.append('Текст — ', a, ', общественное достояние');
-    ei.append(el('p', 'label', 'Конец'), el('h2', 'end-title', s.title), el('p', 'label end-by', byline(s)), src,
-              makeEscape(el('a', 'escape')), el('p', 'label hint', 'Листай дальше — другой рассказ ↓'));
+    const src = el('p', 'end-src'); const a = el('a', null, L.src[1]); a.href = s.source; a.target = '_blank'; a.rel = 'noopener';
+    src.append(L.src[0], a, L.src[2]);
+    ei.append(el('p', 'label', L.end), el('h2', 'end-title', s.title), el('p', 'label end-by', byline(s)), src,
+              makeEscape(el('a', 'escape')), el('p', 'label hint', L.hint));
     end.append(ei);
     // Карточка-переход: долистал до неё — открывается следующий рассказ
     const next = el('section', 'card card-next'); const ni = el('div', 'inner');
-    ni.append(el('p', 'label', 'Дальше'), el('p', 'big', 'Другой рассказ'));
+    ni.append(el('p', 'label', L.nextLabel), el('p', 'big', L.nextBig));
     next.append(ni);
     feed.replaceChildren(...cards, end, next);
     feed.scrollTop = 0;
     current = i;
-    document.title = `${s.title} — Альтернативная лента`;
+    document.title = `${s.title} — ${L.phrase}`;
     updateProgress();
     nextObserver.observe(next);
   }
@@ -316,7 +348,7 @@
     const big = el('p', 'ov-big'); const typed = el('span');
     big.append(typed);
     $('ov-mid').replaceChildren(big);
-    const phrase = 'Альтернативная лента';
+    const phrase = L.phrase;
     skipTyping = reduced;
     for (let k = 1; k <= phrase.length && !skipTyping; k++) { typed.textContent = phrase.slice(0, k); await sleep(120); }
     typed.textContent = phrase;
@@ -326,9 +358,9 @@
   // «Читаем …»: сначала название — есть время его прочитать, — потом кнопка
   async function titleCard(s) {
     const start = el('button', 'start'); start.type = 'button';
-    start.append(el('span', null, 'Начать чтение'), el('span', null, '→'));
-    await swap([el('p', 'label ov-kicker', 'Читаем'), el('h1', 'ov-title', s.title),
-                el('p', 'label ov-by', `${byline(s)} · ≈ ${minutes(s)} мин`), start]);
+    start.append(el('span', null, L.start), el('span', null, '→'));
+    await swap([el('p', 'label ov-kicker', L.reading), el('h1', 'ov-title', s.title),
+                el('p', 'label ov-by', `${byline(s)} · ≈ ${minutes(s)} ${L.min}`), start]);
     await sleep(1600);
     start.classList.add('on');
     await new Promise(r => start.addEventListener('click', r, { once: true }));
@@ -339,7 +371,7 @@
     const ov = $('overlay');
     // Кириллица шрифта — отдельный файл: грузим именно её, иначе страницы нарежутся по запасному шрифту
     const fontsReady = document.fonts
-      ? Promise.all([document.fonts.load('23px "Alegreya Sans"', 'Жизнь ёлка'), document.fonts.load('500 13px "IBM Plex Mono"', 'Жизнь')]).then(() => document.fonts.ready).catch(() => {})
+      ? Promise.all([document.fonts.load('23px "Alegreya Sans"', 'Жизнь ёлка Life'), document.fonts.load('500 13px "IBM Plex Mono"', 'Жизнь Life')]).then(() => document.fonts.ready).catch(() => {})
       : Promise.resolve();
     if (withSplash) {
       ov.hidden = false; ov.classList.remove('out');
