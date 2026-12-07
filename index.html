@@ -185,7 +185,7 @@
   const L = T[LANG];
   document.documentElement.lang = LANG;
   // меняй v при обновлении рассказов, чтобы не грузилась старая версия из кэша
-  document.write(`<script src="${LANG === 'ru' ? 'stories.js' : `stories-${LANG}.js`}?v=3"><\/script>`);
+  document.write(`<script src="${LANG === 'ru' ? 'stories.js' : `stories-${LANG}.js`}?v=4"><\/script>`);
 </script>
 <script>
   const stories = window.STORIES || [];
